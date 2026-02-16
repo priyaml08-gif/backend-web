@@ -1,0 +1,16 @@
+import redis
+import json
+
+cache = redis.Redis(host='localhost', port=6379)
+
+@app.route("/users", methods=["GET"])
+def get_users():
+    cached = cache.get("all_users")
+
+    if cached:
+        return jsonify(json.loads(cached)), 200
+
+    data = [u.to_dict() for u in User.query.all()]
+    cache.setex("all_users", 60, json.dumps(data))
+
+    return jsonify(data), 200
